@@ -2,6 +2,10 @@
 
 A silent, magnetically levitated low-profile switch in which two identical disc magnets push apart on the centre axis. A Hall sensor sits between them, facing up, on a small round board just above the bottom magnet. O-rings cushion both ends of the travel. **Simulated only: nothing has been printed or measured yet.**
 
+[![3D render: the parts come together, then the key is pressed](docs/halo_v3.webp)](docs/halo_v3.mp4)
+
+*Computer render with a quarter cut away, not a photo. Click it for the video file.*
+
 ![The switch being pressed](docs/press.gif)
 ![Section](docs/section.png)
 ![Parts](docs/parts.png)
@@ -107,4 +111,4 @@ You can also solder wires straight to the pins, or solder the switch into a cust
 
 ## Files
 
-`cad/` source, `stl/` parts to print (`stl/no_orings/`: stems for use without O-rings), `pcb/gerbers/` board files (0.6 mm thick), `sim/` force, field and fit checks and the animation, `firmware/` key logic and test. `build.sh` re-exports the STLs. `old_side_sensor/` is the earlier version with a side sensor and a screw-adjustable bottom magnet.
+`cad/` source, `stl/` parts to print (`stl/no_orings/`: stems for use without O-rings), `pcb/gerbers/` board files (0.6 mm thick), `sim/` force, field and fit checks and the animations (`sim/video/`: the 3D render), `firmware/` key logic and test. `build.sh` re-exports the STLs. `old_side_sensor/` is the earlier version with a side sensor and a screw-adjustable bottom magnet.

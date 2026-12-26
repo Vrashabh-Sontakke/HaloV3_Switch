@@ -5,13 +5,13 @@
 #include <stdint.h>
 
 struct HaloKey {
-  static constexpr float TRAVEL = 2.8f;           // mm
+  static constexpr float TRAVEL = 3.0f;           // mm
   // settings (mm)
   float actuate = 1.2f, rapid = 0.3f, top_dead = 0.15f;
   // calibration (ADC counts)
   float nominal, rest = 0, swing;                 // swing = |bottom - rest|
   int8_t dir;                                     // +1 / -1: which way the signal moves on press
-  const float *curve;                             // normalised signal at 0, 0.2 .. 2.8 mm (15 points)
+  const float *curve;                             // normalised signal at 0, 0.2 .. 3.0 mm (16 points)
   // state
   float mm = 0, peak = 0; bool down = false, saturated = false;
   uint16_t still = 0; float anchor = 0;
@@ -23,19 +23,19 @@ struct HaloKey {
 
   float toMm(float n) const {                     // invert the curve
     if (n <= 0) return 0;
-    for (int i = 1; i < 15; i++)
+    for (int i = 1; i < 16; i++)
       if (n < curve[i]) return 0.2f * (i - 1 + (n - curve[i-1]) / (curve[i] - curve[i-1]));
     return TRAVEL;
   }
 
   // Optional: remove the leak from one neighbouring key before calling update().
-  // leak = false travel in mm when that key is fully pressed (about 0.02 at 17 mm spacing).
+  // leak = false travel in mm when that key is fully pressed (about 0.01 at 17 mm spacing).
   float withoutNeighbour(float raw, float neighbourMm, float leak) const {
     return raw + dir * swing * (leak / TRAVEL) * (neighbourMm / TRAVEL);
   }
 
   bool update(float raw) {                        // call at a fixed rate, about 1 kHz
-    saturated = raw < 125 || raw > 3970;          // closer than ~0.1 V to a rail (12-bit)
+    saturated = raw < 410 || raw > 3686;          // beyond 176 mT, the DRV5055A4's linear range at 3.3 V (12-bit)
     float d = (raw - rest) * dir;
     if (d < 0) { rest += (raw - rest) * 0.05f; d = 0; }          // above rest: follow quickly
     if (d > swing && d < nominal * 1.6f) swing += (d - swing) * 0.1f; // learn a deeper bottom
@@ -58,6 +58,6 @@ struct HaloKey {
 };
 
 // From sim/model.py; replace with a measured curve once you have one.
-static const float CURVE_HALO[15] = {0,.033f,.069f,.109f,.154f,.204f,.260f,.322f,.391f,.469f,.555f,.650f,.756f,.872f,1};
-// DRV5055A4 at 3.3 V: 7.5 mV/mT, 12-bit ADC -> 9.3 counts/mT, 92.2 mT over the press
-static const float NOMINAL_HALO = 92.2f * 9.3f;
+static const float CURVE_HALO[16] = {0,.031f,.065f,.103f,.145f,.193f,.245f,.304f,.368f,.440f,.518f,.603f,.694f,.792f,.894f,1};
+// DRV5055A4 at 3.3 V: 7.5 mV/mT, 12-bit ADC -> 9.3 counts/mT, 150.6 mT over the press (119 to -31)
+static const float NOMINAL_HALO = 150.6f * 9.3f;

@@ -5,7 +5,7 @@
       "Application": "Pcbnew",
       "Version": "9.0.1"
     },
-    "CreationDate": "2026-12-26T12:01:55+05:30"
+    "CreationDate": "2026-12-26T15:02:20+05:30"
   },
   "GeneralSpecs": {
     "ProjectId": {
@@ -44,8 +44,8 @@
       "FilePolarity": "Positive"
     },
     {
-      "Path": "halo_sensor-B_Paste.gbp",
-      "FileFunction": "SolderPaste,Bot",
+      "Path": "halo_sensor-F_Paste.gtp",
+      "FileFunction": "SolderPaste,Top",
       "FilePolarity": "Positive"
     },
     {

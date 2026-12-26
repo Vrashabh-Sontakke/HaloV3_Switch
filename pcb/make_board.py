@@ -28,14 +28,14 @@ def tr(n,l,*pts,w=.3):
 def via(n,x,y):
     v=p.PCB_VIA(b); v.SetPosition(V(x,y)); v.SetDrill(mm(.3)); v.SetWidth(F,mm(.6)); v.SetNet(N[n]); b.Add(v)
 put(str(H/'Halo.pretty'),'Halo_Sensor_Pins','J1','pins',0,0,{n:k for n,_,_,k in PINS})
-put(STD+'/Package_TO_SOT_SMD.pretty','SOT-23','U1','DRV5055A4',0,0,{'1':'VCC','2':'OUT','3':'GND'},True)
-put(STD+'/Capacitor_SMD.pretty','C_0603_1608Metric','C1','100nF',2.7,0,{'1':'VCC','2':'GND'},True,270)
-tr('VCC',B,(.94,-.95),(1.3,-1.5),(2.2,-1.5),(2.7,-.8)); tr('VCC',B,(2.2,-1.5),(Q,-Q))
-tr('OUT',B,(.94,.95),(.94,2.1),(.3,2.7),(-1.7,2.7),(-3.7,.7),(-3.7,0))
-for x,y in ((-1.9,-1),(-1.2,-2.9),(0,-1.9),(3.6,.6)): via('GND',x,y)
+put(STD+'/Package_TO_SOT_SMD.pretty','SOT-23','U1','DRV5055A4',0,0,{'1':'VCC','2':'OUT','3':'GND'})
+put(STD+'/Capacitor_SMD.pretty','C_0603_1608Metric','C1','100nF',2.7,0,{'1':'VCC','2':'GND'},rot=270)
+tr('VCC',F,(-.94,-.95),(-.94,-1.6),(-.6,-1.9),(1.6,-1.9),(2.7,-.8)); tr('VCC',F,(1.6,-1.9),(Q,-Q))      # all parts on the top face, sensor facing the stem magnet
+tr('OUT',F,(-.94,.95),(-2.75,.95),(-3.7,0))
+for x,y in ((.5,1.25),(-.3,2.8),(-2.3,-2.4),(3.6,.6)): via('GND',x,y)
 def text(s,x,y,h=.8):
-    t=p.PCB_TEXT(b); t.SetText(s); t.SetPosition(V(x,y)); t.SetLayer(p.B_SilkS); t.SetMirrored(True); t.SetTextSize(p.VECTOR2I(mm(h),mm(h))); t.SetTextThickness(mm(.12)); b.Add(t)
-for t_,x,y in(('+',1.2,-3.4),('-',1.2,3.4),('S',-2.7,1.6)): text(t_,x,y)
+    t=p.PCB_TEXT(b); t.SetText(s); t.SetPosition(V(x,y)); t.SetLayer(p.F_SilkS); t.SetTextSize(p.VECTOR2I(mm(h),mm(h))); t.SetTextThickness(mm(.12)); b.Add(t)
+for t_,x,y in(('+',1.2,-3.4),('-',1.2,3.4),('S',-2.8,2)): text(t_,x,y)
 c=p.PCB_SHAPE(b,p.SHAPE_T_CIRCLE); c.SetCenter(V(0,0)); c.SetEnd(V(4.45,0)); c.SetLayer(p.Edge_Cuts); c.SetWidth(mm(.1)); b.Add(c)
 for L in(F,B):
     z=p.ZONE(b); z.SetLayer(L); z.SetNet(N['GND']); z.SetLocalClearance(mm(.2)); z.SetMinThickness(mm(.2)); ol=z.Outline(); ol.NewOutline()

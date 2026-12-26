@@ -8,7 +8,7 @@ key_gap = 0.05;      // gap per side of each rib in its groove; nubs and ribs ar
 relief = 0.2;        // gap per side of all the round walls, which never touch
 shave = 0;           // stem: take this much more off each side if the printed stem is tight
 fit = 0.05;          // around the magnets, per side
-top_ring = true;     // false: stem for use without the top O-ring; a solid collar takes the ring's place, so travel and force stay the same
+orings = true;       // false: stem for use with no O-rings; a collar replaces the top one and a longer tube the bottom one, so travel and force stay the same
 /* ---- magnets, O-rings, motion ---- */
 mag_d = 6; mag_h = 1.5; gap = 2.3;           // two identical magnets; gap: between them when pressed (at least 2.3, or the stem magnet can hit the sensor)
 travel = 3.0; ring = 1;                      // ring: O-ring thickness; the same 9 x 1 ring top and bottom
@@ -19,7 +19,8 @@ floor_t = 0.4; z_end = z_low - mag_h - floor_t;       // base underside (-6.2)
 z_floor = z_end + floor_t;  z_base = z_floor + ring;  // floor under the bottom O-ring (-5.8); housing underside, level with the top of that O-ring (-4.8)
 z_tube = z_floor + ring + travel;            // lower end of the stem tube (-1.8); it lands on the bottom O-ring
 pcb_t = 0.6; z_boss = z_low + 0.1; z_pcb = z_boss + pcb_t;    // sensor board: thickness; it lies on the boss (-4.2), 0.1 mm clear of the magnet; its top face (-3.6)
-z_stop = top_ring ? z_step : z_roof;         // what the stem stops with: the O-ring on its step, or its own collar
+z_stop = orings ? z_step : z_roof;         // what the stem stops with: the O-ring on its step, or its own collar
+z_foot = orings ? z_tube : z_tube - ring;    // end of the tube: lands on the bottom O-ring, or straight on the base's floor
 /* ---- radii ---- */
 hub_r = 4.5;tube_r = 5.5; tube_in = 4.7; boss_r = 4.5; ring_r = 6.3;  // ring_r: pocket for the bottom O-ring, clear of the rib tips
 key_a = 0.45;                                // grooves: radius of a true half circle centred on the bore wall; the ribs follow it, smaller by key_gap
@@ -31,7 +32,7 @@ key_len = 1.5;                               // rib length, up from the tube's l
 key_lo = z_tube; key_hi = z_tube + key_len;
 key_tap = z_tube + key_in;                   // the grooves fit closely up to here (-0.3), then widen over 0.5 mm and end (0.2)
 nubs = 6; nub_r = 0.5;                        // half-round nubs around the top opening
-pin_r = 3.7; pin_d = 0.75;                   // three holes for 0.5 mm wire pins, at 45 (+), 315 (-) and 180 (S) degrees
+pin_d = 0.75; pins = [[-2.54,2.72],[0,3.6],[2.54,2.72]];   // holes for 0.5 to 0.6 mm wire pins: S, +, -; 2.54 mm apart for jumper wire connectors; the middle one sits further out to clear the magnet
 stem_top = 6.4; body = 13.9; flange = 15; top = 3.1;
 
 module cbox(x,y,z0,z1){ translate([-x/2,-y/2,z0]) cube([x,y,z1-z0]); }
@@ -68,7 +69,6 @@ module tongues(z0) for (s=[-1,1]) { translate([0,s*6.585,0]) cbox(4, .69, z0, -.
   translate([0,s*6.27,0]) hull() { cbox(3.2, .08, -1.52, -.42); translate([0,-s*.17,0]) cbox(3.2, .1, -1.45, -1.1); } }
 
 
-module pin(a) rotate(a) translate([pin_r,0,0]) children();
 module base() difference() {
   union() {
     difference() { union() { rbox(body, z_end, z_base); tongues(z_base-.5); }
@@ -77,10 +77,9 @@ module base() difference() {
   }
   cyl(mag_d/2+fit, z_low-mag_h, 0);                                        // magnet drops in from above
   cyl(.9, -20, 0);                                                         // to push the magnet back out
-  for (a=[45,315,180]) pin(a) { translate([0,0,-20]) cylinder(d=pin_d, h=30, $fn=32); translate([0,0,z_end-.01]) cylinder(d1=1.5, d2=pin_d, h=.35, $fn=32);
+  for (p=pins) translate(p) { translate([0,0,-20]) cylinder(d=pin_d, h=30, $fn=32); translate([0,0,z_end-.01]) cylinder(d1=1.5, d2=pin_d, h=.35, $fn=32);
                            translate([0,0,z_boss-.3]) cylinder(d1=pin_d, d2=1.35, h=.31, $fn=32); }   // room for solder under the board
-  rotate(45) translate([7.6,0,0]) { cbox(1.2,.3,z_end-1,z_end+.2); cbox(.3,1.2,z_end-1,z_end+.2); }   // + and - marks underneath
-  rotate(315) translate([7.6,0,0]) cbox(.3,1.2,z_end-1,z_end+.2);
+  translate([5.4,5.4,0]) cbox(1.3,.35,z_end-1,z_end+.2);                   // - mark underneath, on the ground pin's side; + is always the middle pin
 }
 module key_end(z0,z1,z2) hull() { slab(min(z1,z2), max(z1,z2)) rib2d(-shave-eps);   // softened end of a key
                                  slab(min(z0,z1), max(z0,z1)) rib2d(-shave-.15); }
@@ -89,9 +88,10 @@ module stem(choc=false) difference() {
     cyl(hub_r-shave, z_stop-.1, stem_top-.2);  cone(hub_r-shave, hub_r-shave-.2, stem_top-.201, stem_top);
     slab(z_tube+.25, key_hi-.15) post2d(tube_r-shave, -shave);  cyl(tube_r-shave-eps, key_hi-.16, z_stop-.15);                   // tube with its three ribs
     cone(tube_r-shave-.25, tube_r-shave-eps, z_tube, z_tube+.26);  cone(tube_r-shave-eps, tube_r-shave-.15, z_stop-.16, z_stop);
+    if (!orings) { cyl(tube_r-shave-eps, z_foot+.25, z_tube+.4);  cone(tube_r-shave-.25, tube_r-shave-eps, z_foot, z_foot+.26); }
     for (a=key_at) rotate(a) { key_end(key_lo, key_lo+.15, key_lo+.26);  key_end(key_hi, key_hi-.15, key_hi-.16); }
   }
-  cyl(tube_in, z_tube-1, z_in-.8);  cone(tube_in, 3.3, z_in-.801, z_in);                   // hollow tube over the boss; the slope keeps the join to the neck strong
+  cyl(tube_in, z_foot-1, z_in-.8);  cone(tube_in, 3.3, z_in-.801, z_in);                   // hollow tube over the boss; the slope keeps the join to the neck strong
   translate([0,0,z_in-.5]) cylinder(d=mag_d+2*fit, h=mag_h+.5);
   if (choc) for (s=[-1,1]) translate([s*2.85,0,0]) cbox(1.25, 3.05, 3.1, 20);
   else difference() { cyl(5.75/2, 3.1, 12); cbox(4,1.27,3,13); cbox(1.27,4,3,13); }

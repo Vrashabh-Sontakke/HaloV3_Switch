@@ -1,8 +1,8 @@
 """Generates the sensor board and the optional main-board footprint. Run with KiCad 9's Python."""
 import pcbnew as p, pathlib, os, math
 H=pathlib.Path(__file__).parent; STD=os.environ['KICAD9_FOOTPRINT_DIR']; mm=p.FromMM; F,B=p.F_Cu,p.B_Cu
-Q=round(3.7*.5**.5,3); PINS=[('1',Q,-Q,'VCC'),('2',-3.7,0,'OUT'),('3',Q,Q,'GND')]     # 0.5 mm wire pins on a 7.4 mm circle
-def fp(name,holes,pad=1.1,drill=.65):
+PINS=[('1',0,-3.6,'VCC'),('2',-2.54,-2.72,'OUT'),('3',2.54,-2.72,'GND')]     # wire pins 2.54 mm apart: S, +, -
+def fp(name,holes,pad=1.0,drill=.7):
     o=[f'(footprint "{name}" (version 20240108) (generator "make_board") (layer "F.Cu") (attr through_hole)',
        '(property "Reference" "REF**" (at 0 -8.5 0) (layer "F.Fab") (effects (font (size 1 1) (thickness 0.15))))',f'(property "Value" "{name}" (at 0 8.5 0) (layer "F.Fab") (effects (font (size 1 1) (thickness 0.15))))']
     for n,x,y,_ in PINS: o.append(f'(pad "{n}" thru_hole circle (at {x} {y}) (size {pad} {pad}) (drill {drill}) (layers "*.Cu" "*.Mask"))')
@@ -30,12 +30,12 @@ def via(n,x,y):
 put(str(H/'Halo.pretty'),'Halo_Sensor_Pins','J1','pins',0,0,{n:k for n,_,_,k in PINS})
 put(STD+'/Package_TO_SOT_SMD.pretty','SOT-23','U1','DRV5055A4',0,0,{'1':'VCC','2':'OUT','3':'GND'})
 put(STD+'/Capacitor_SMD.pretty','C_0603_1608Metric','C1','100nF',2.7,0,{'1':'VCC','2':'GND'},rot=270)
-tr('VCC',F,(-.94,-.95),(-.94,-1.6),(-.6,-1.9),(1.6,-1.9),(2.7,-.8)); tr('VCC',F,(1.6,-1.9),(Q,-Q))      # all parts on the top face, sensor facing the stem magnet
-tr('OUT',F,(-.94,.95),(-2.75,.95),(-3.7,0))
-for x,y in ((.5,1.25),(-.3,2.8),(-2.3,-2.4),(3.6,.6)): via('GND',x,y)
+tr('VCC',F,(-.94,-.95),(-.94,-1.1),(0,-2.04),(0,-3.6)); tr('VCC',F,(0,-2.04),(.6,-1.6),(1.7,-1.6),(2.7,-.8))      # all parts on the top face, sensor facing the stem magnet
+tr('OUT',F,(-.94,.95),(-2.2,.95),(-2.54,.61),(-2.54,-2.72))
+for x,y in ((.5,1.25),(-.3,2.8),(-2.6,2.2),(3.6,.6)): via('GND',x,y)
 def text(s,x,y,h=.8):
     t=p.PCB_TEXT(b); t.SetText(s); t.SetPosition(V(x,y)); t.SetLayer(p.F_SilkS); t.SetTextSize(p.VECTOR2I(mm(h),mm(h))); t.SetTextThickness(mm(.12)); b.Add(t)
-for t_,x,y in(('+',1.2,-3.4),('-',1.2,3.4),('S',-2.8,2)): text(t_,x,y)
+for t_,x,y in(('+',-1.1,-3.3),('-',3.6,-1.7),('S',-3.55,-1.4)): text(t_,x,y)
 c=p.PCB_SHAPE(b,p.SHAPE_T_CIRCLE); c.SetCenter(V(0,0)); c.SetEnd(V(4.45,0)); c.SetLayer(p.Edge_Cuts); c.SetWidth(mm(.1)); b.Add(c)
 for L in(F,B):
     z=p.ZONE(b); z.SetLayer(L); z.SetNet(N['GND']); z.SetLocalClearance(mm(.2)); z.SetMinThickness(mm(.2)); ol=z.Outline(); ol.NewOutline()

@@ -14,7 +14,7 @@ P={p.stem:trimesh.load(p) for p in sorted((R/'stl').glob('*.stl'))}
 for n,m in P.items():
     k=len(m.split(only_watertight=False)); ok=m.is_watertight and k==1; bad+=not ok; print(f'{n:20} watertight={m.is_watertight} bodies={k} size={np.round(m.extents,2)}')
 def pcb(z0,z1): return cyl(8.9,z0,z1)
-pins=X.union([moved(cyl(.5,-8,-3.1),0,0).apply_translation([3.7*np.cos(a),3.7*np.sin(a),0]) for a in np.radians([45,315,180])],engine='manifold')
+PIN=((-2.54,2.72),(0,3.6),(2.54,2.72)); pins=X.union([cyl(.6,-9,-3.1).apply_translation([x,y,0]) for x,y in PIN],engine='manifold')     # S, +, -
 P.update(lower=cyl(6,-5.8,-4.3),disc=cyl(6,1,2.5),ring_low=oring(9,-5.8),ring_top=oring(9,1.3),board=pcb(-4.2,-3.6),pins=pins,
   sensor=box(-1.3,1.3,-1.52,1.52,-3.6,-2.48),cap=box(2.3,3.1,-.85,.85,-3.6,-2.73),plate=cut(box(-15,15,-15,15,-1.2,0),box(-7,7,-7,7,-2,1)))
 def vol(A,b): return X.intersection([A,P[b]],engine='manifold').volume
@@ -82,17 +82,26 @@ want(f'close-fitting grooves cover the lowest {g-ribz:.2f} mm of the ribs at res
 # groove = true half circle: in the close-fitting part every point is 0.45 mm from a centre on the bore wall
 w=5.7; g=X.intersection([P['housing'],box(5,6.5,-1,1,-4,-3)],engine='manifold').vertices; e=np.hypot(g[:,0]-w,g[:,1]); g=g[(e<.47)&(np.hypot(g[:,0],g[:,1])>w+.01)]; e=np.hypot(g[:,0]-w,g[:,1])
 want(f'groove is a half circle: radius {e.min():.3f} to {e.max():.3f}, {np.ptp(g[:,1]):.2f} wide, {g[:,0].max()-w:.2f} deep',np.ptp(e)<.005)
+# jumper wire connectors (2.54 mm wide): pins bent flat under the switch line up at that spacing, and three single ones also fit straight down
+xs=sorted(x for x,_ in PIN); want('pins are 2.54 mm apart, so a 3-way connector fits once they are bent flat',np.allclose(np.diff(xs),2.54))
+want('three single connectors fit straight down too',all(max(abs(a[0]-b[0]),abs(a[1]-b[1]))>=2.539 for i,a in enumerate(PIN) for b in PIN[:i]))
+want(f'plastic between the middle pin hole and the magnet hole {3.6-.375-3.05:.2f} mm, outer holes stay inside the boss by {4.5-np.hypot(*PIN[0])-.375:.2f} mm',np.hypot(*PIN[0])+.375<4.3)
 # assembly: stem with its O-ring goes straight up into the housing; the ring squeezes only in the close-fitting part
 for up in(-7,-5,-3,-2,-1): chk(f'inserting stem {up}',moved(P['stem_mx'],up),'housing'); chk(f'inserting O-ring {up} (soft: 0.05 mm squeeze per side is fine)',moved(P['ring_top'],up),'housing',.6)
-# stems for use without the top O-ring: a flat collar stops them at the same height, so nothing else changes
-for f in sorted((R/'stl/no_top_oring').glob('*.stl')):
-    m=trimesh.load(f); want(f'no top O-ring: {f.stem} one watertight body',m.is_watertight and len(m.split(only_watertight=False))==1)
+# stems for use with no O-rings: a collar stops them at the top and a longer tube at the bottom, at the same heights as the main design
+NR=sorted((R/'stl/no_orings').glob('*.stl')); want('no O-rings: the same eight stems as the main design',[f.stem for f in NR]==[n for n in P if n.startswith('stem')])
+def ends(m): z=m.vertices[:,2]; return z.max()
+for f in NR:
+    m=trimesh.load(f); o=P[f.stem]; want(f'no O-rings: {f.stem} one watertight body, same height above the plate',m.is_watertight and len(m.split(only_watertight=False))==1 and abs(ends(m)-ends(o))<1e-3)
+    a,b=[X.intersection([q,cut(box(-9,9,-9,9,-1.5,7),cyl(20,1.1,2.35))],engine='manifold') for q in(m,o)]; want('  ribs, neck, magnet pocket and keycap end identical',X.difference([a,b],engine='manifold').volume+X.difference([b,a],engine='manifold').volume<.02)
     if 'shave' in f.stem: continue
-    hit=max(inter(moved(m,-p),P[b]) for p in(0,.01,.7,1.5,3) for b in STILL if b!='ring_low' for _ in(0,) if not(p==0 and b=='housing')); want('  slides freely through the travel',hit<1e-3)
-    q=X.intersection([moved(m,.1),H],engine='manifold'); r=np.hypot(q.vertices[:,0],q.vertices[:,1]); z=q.vertices[:,2]
-    want(f'  stops flat against the ceiling, r {r.min():.1f} to {r.max():.1f}; ribs still clear',1.6<q.volume<2.6 and z.min()>2.29 and z.max()<2.41)
-n=trimesh.load(R/'stl/no_top_oring/stem_mx.stl'); low=[X.intersection([a,box(-9,9,-9,9,-4,1)],engine='manifold') for a in(n,P['stem_mx'])]
-want('  same as the normal stem below the step',abs(low[0].volume-low[1].volume)<1e-3)
+    hit=max(inter(moved(m,-p),P[b]) for p in(.01,.7,1.5,2.3,2.99) for b in STILL if b!='ring_low'); want('  slides freely through the travel',hit<1e-3)
+    for t,q in(('top: collar on the ceiling',X.intersection([moved(m,.1),H],engine='manifold')),('bottom: tube on the base, at 3.0 mm',X.intersection([moved(m,-3.1),P['base']],engine='manifold'))): want(f'  stops flat, {t} ({q.volume*10:.0f} mm2)',1.5<q.volume<2.6 and np.ptp(q.vertices[:,2])<.101)
+    want('  nothing touches the sensor or board at that stop',max(inter(moved(q,-3.1),P[b]) for q in(m,P['disc']) for b in('sensor','cap','pins','board','lower'))<1e-6)
+n=trimesh.load(R/'stl/no_orings/stem_mx.stl'); tube=X.intersection([n,cyl(11.01,-4,.9)],engine='manifold')
+walls=X.intersection([P['base'],box(-9,9,-9,9,-5.6,1)],engine='manifold')     # the base without its floor, where the tube is meant to land
+want('  longer tube never touches a wall, even leaning',max(inter(lean(tube,p,a,s),b) for p in PL for a in np.arange(8)*np.pi/4 for s in(-1,1) for b in(H,walls))<1e-5)
+for up in(-7,-5,-3,-1): chk(f'inserting no_orings stem {up}',moved(n,up),'housing')
 # ceiling is flat: one height all round between the opening and the bore
 f=P['housing'].triangles_center; n=P['housing'].face_normals; r=np.hypot(f[:,0],f[:,1]); c=P['housing'].triangles[(n[:,2]<-.99)&(abs(f[:,2]-2.3)<.4)&(r>4.8)&(r<5.55)]
 want(f'ceiling flat within {np.ptp(c[:,:,2]):.3f} mm',np.ptp(c[:,:,2])<.01)
@@ -115,7 +124,7 @@ for ax,z,n in((ax,z,n) for ax,z in((axs[1],-1.2),(axs[3],2.7)) for n in('housing
     for q in P[n].section(plane_origin=[0,0,z],plane_normal=[0,0,1]).discrete: v+=list(q[:,:2]); co+=[Path.MOVETO]+[Path.LINETO]*(len(q)-2)+[Path.CLOSEPOLY]
     ax.add_patch(PathPatch(Path(v,co),fc=C[n],ec='k',lw=.7))
 axs[1].set(xlim=(-7.6,7.6),ylim=(-7.6,7.6),aspect='equal',title='Cut from above: three ribs in their grooves',xlabel='mm')
-for i,t,a,b in ((0,'stem magnet 6 x 1.5',(-1,1.7),(-9.8,6.3)),(0,'bottom magnet 6 x 1.5',(-2,-5.1),(-9.9,-9.6)),(0,'sensor',(.5,-3),(1.2,-9.6)),(0,'sensor board',(3.9,-3.9),(5.8,-9)),(0,'top O-ring',(-4.9,1.8),(-9.8,4.6)),(0,'bottom O-ring',(5,-5.3),(5.5,-10)),(0,'pin',(-3.7,-7.2),(-6.8,-8.4)),
+for i,t,a,b in ((0,'stem magnet 6 x 1.5',(-1,1.7),(-9.8,6.3)),(0,'bottom magnet 6 x 1.5',(-2,-5.1),(-9.9,-9.6)),(0,'sensor',(.5,-3),(1.2,-9.6)),(0,'sensor board',(3.9,-3.9),(5.8,-9)),(0,'top O-ring',(-4.9,1.8),(-9.8,4.6)),(0,'bottom O-ring',(5,-5.3),(5.5,-10)),
     (0,'rib',(5.8,-1),(7.8,5)),(0,'boss',(3.9,-5),(7.6,-8)),(1,'rib',(5.6,0),(2.2,.5))): axs[i].annotate(t,a,b,arrowprops=dict(arrowstyle='->'),zorder=9)
 axs[3].set(xlim=(-5.6,5.6),ylim=(-5.6,5.6),aspect='equal',title='Cut through the top opening: six nubs around the neck',xlabel='mm')
 axs[3].annotate('nub',(4.62,0),(2.4,1.4),arrowprops=dict(arrowstyle='->'),zorder=9)

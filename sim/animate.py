@@ -19,7 +19,7 @@ box=lambda x0,x1,z0,z1,c:Rectangle((x0,z0),x1-x0,z1-z0,fc=c,ec=INK,lw=.8)
 for s in(-1,1): add(box(*sorted((s*7,s*10.5)),-1.2,0,'#c4c3bd'),z=1)
 add(part('housing','#8fb8d8')); add(part('base','#6f94b0')); add(part('stem_mx','#f0b04f'),True)
 add(box(-3,3,LOWER_Z-1.5,LOWER_Z,'#d9483b')); add(box(-3,3,STEM_Z,STEM_Z+1.5,'#d9483b'),True)
-add(box(-4.45,4.45,-4.2,-3.6,'#2c7a4b')); add(box(-1.45,1.45,-3.6,-2.48,'#5b3a8c')); add(box(2.3,3.1,-3.6,-2.73,'#a8783a')); add(box(-3.95,-3.45,-8,-3.1,'#c9a227'),z=3)
+add(box(-4.45,4.45,-4.2,-3.6,'#2c7a4b')); add(box(-1.45,1.45,-3.6,-2.48,'#5b3a8c')); add(box(2.3,3.1,-3.6,-2.73,'#a8783a'))
 for s in(-1,1): add(Circle((s*5,1.8),.5,fc='#2b2b2a',ec=INK),True); add(Circle((s*5,-5.3),.5,fc='#2b2b2a',ec=INK))
 for t,xy,at in(('stem magnet',(-2,1.9),(-10,5.6)),('sensor',(1.2,-3),(4.2,-7.9)),('bottom magnet',(-1,-5.4),(-2.6,-7.9)),('O-ring',(5.2,-5.3),(7.6,-6.6))):
     note=ax.annotate(t,xy,at,ha='left',va='center',color=INK,fontsize=10,zorder=9,arrowprops=dict(arrowstyle='-',color=MUTED,lw=.9))

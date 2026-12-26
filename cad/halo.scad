@@ -40,9 +40,10 @@ module cyl(r,z0,z1){ translate([0,0,z0]) cylinder(r=r,h=z1-z0); }
 module cone(r0,r1,z0,z1){ translate([0,0,z0]) cylinder(r1=r0,r2=r1,h=z1-z0); }
 // seen from above: g = key_gap gives the groove, a half circle cut into the bore wall; g = 0 gives the rib that follows it
 module key2d(g) translate([tube_r+relief,0]) circle(key_a-key_gap+g);
+module rib2d(g) { key2d(g); translate([tube_r-.3,-(key_a-key_gap+g)]) square([relief+.3, 2*(key_a-key_gap+g)]); }   // rib: round tip, straight sides down to the stem
 module keys2d(g) for (a=key_at) rotate(a) key2d(g);
 module bore2d(rp,g) offset(-.005) offset(.005) { circle(rp); keys2d(g); }       // bore with its grooves (the invisible rounding keeps the mesh clean)
-module post2d(rp,g) offset(-key_m) offset(key_m) { circle(rp); keys2d(g); }     // stem with its ribs, roots rounded
+module post2d(rp,g) offset(-key_m) offset(key_m) { circle(rp); for (a=key_at) rotate(a) rib2d(g); }     // stem with its ribs, roots rounded
 module neck() difference() { cyl(hub_r+relief, 0, 20);   // top opening; both ends of each nub slope back so nothing catches
   for (i=[0:nubs-1]) rotate(i*360/nubs) translate([hub_r+play+nub_r,0]) hull() { cylinder_z(nub_r, z_roof+.18, top-.18); cylinder_z(nub_r-.13, z_roof-.01, top+.01); } }
 module cylinder_z(r,z0,z1) translate([0,0,z0]) cylinder(r=r,h=z1-z0,$fn=64);
@@ -81,8 +82,8 @@ module base() difference() {
   rotate(45) translate([7.6,0,0]) { cbox(1.2,.3,z_end-1,z_end+.2); cbox(.3,1.2,z_end-1,z_end+.2); }   // + and - marks underneath
   rotate(315) translate([7.6,0,0]) cbox(.3,1.2,z_end-1,z_end+.2);
 }
-module key_end(z0,z1,z2) hull() { slab(min(z1,z2), max(z1,z2)) key2d(-shave-eps);   // softened end of a key
-                                 slab(min(z0,z1), max(z0,z1)) key2d(-shave-.15); }
+module key_end(z0,z1,z2) hull() { slab(min(z1,z2), max(z1,z2)) rib2d(-shave-eps);   // softened end of a key
+                                 slab(min(z0,z1), max(z0,z1)) rib2d(-shave-.15); }
 module stem(choc=false) difference() {
   union() {
     cyl(hub_r-shave, z_stop-.1, stem_top-.2);  cone(hub_r-shave, hub_r-shave-.2, stem_top-.201, stem_top);

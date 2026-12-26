@@ -3,11 +3,12 @@
 part = "housing";    // housing | base | stem_mx | stem_choc
 $fn = 128;
 /* ---- fit ---- */
-play = 0.05;         // gap per side where the stem touches the housing
-relief = 0.2;        // gap per side in the middle of the bore
-key_gap = 0.06;      // gap per side of each key
+play = 0.05;         // gap per side between the stem's neck and the nubs in the top opening
+key_gap = 0.05;      // gap per side of each rib in its groove; nubs and ribs are the only guides
+relief = 0.2;        // gap per side of all the round walls, which never touch
 shave = 0;           // stem: take this much more off each side if the printed stem is tight
 fit = 0.05;          // around the magnets, per side
+top_ring = true;     // false: stem for use without the top O-ring; a solid collar takes the ring's place, so travel and force stay the same
 /* ---- magnets, O-rings, motion ---- */
 mag_d = 6; mag_h = 1.5; gap = 3.4;           // two identical magnets; gap: between them when pressed (at least 3)
 travel = 2.8; ring = 1;                      // ring: O-ring thickness; the same 9 x 1 ring top and bottom
@@ -18,16 +19,19 @@ floor_t = 0.4; z_end = z_low - mag_h - floor_t;       // base underside (-7.3)
 z_floor = z_end + floor_t;  z_base = z_floor + ring;  // floor under the bottom O-ring (-6.9); housing underside, level with the top of that O-ring (-5.9)
 z_tube = z_floor + ring + travel;            // lower end of the stem tube (-3.1); it lands on the bottom O-ring
 z_pcb = -2.7; pcb_t = 0.6; z_boss = z_pcb - pcb_t;    // sensor board: top face, thickness; it lies on the boss (-3.3)
+z_stop = top_ring ? z_step : z_roof;         // what the stem stops with: the O-ring on its step, or its own collar
 /* ---- radii ---- */
-hub_r = 4.5;tube_r = 5.4; tube_in = 4.7; boss_r = 4.5; ring_r = 6;     // ring_r: room for the bottom O-ring
+hub_r = 4.5;tube_r = 5.4; tube_in = 4.7; boss_r = 4.5; ring_r = 6.2;  // ring_r: pocket for the bottom O-ring, clear of the rib tips
+ring_out = 5.7;                              // bore radius where the top O-ring moves: 0.2 mm clear of the ring
 key_a = 0.45;                                // grooves: radius of a true half circle centred on the bore wall; the ribs follow it, smaller by key_gap
 key_m = 0.04;                                // rounding where a rib meets the stem
-key_clear = 0.25;                            // rib gap in the upper housing, where the ribs never touch
+key_clear = 0.25;                            // rib gap at the top end of the grooves, where the ribs never touch
 key_in = 1.5;                                // with the key up, the close-fitting grooves already cover this much of the ribs' lower end
 key_at = [0, 115, 245];                      // where the three ribs sit; slightly uneven, so the stem fits only one way round
 key_len = 1.5;                               // rib length, up from the tube's lower end; equal to key_in, so a rib never meets the groove taper
 key_lo = z_tube; key_hi = z_tube + key_len;
-key_tap = z_tube + key_in;                   // the grooves fit closely up to here (-1.6), then taper out over 0.5 mm
+key_tap = z_tube + key_in;                   // the grooves fit closely up to here (-1.6), then widen over 0.5 mm and end (-1.1)
+nubs = 6; nub_r = 0.5;                        // half-round nubs around the top opening
 pin_r = 3.7; pin_d = 0.75;                   // three holes for 0.5 mm wire pins, at 45 (+), 315 (-) and 180 (S) degrees
 stem_top = 6.4; body = 13.9; flange = 15; top = 3.1;
 
@@ -36,29 +40,29 @@ module rbox(s,z0,z1,r=.8){ translate([0,0,z0]) linear_extrude(z1-z0) offset(r) s
 module cyl(r,z0,z1){ translate([0,0,z0]) cylinder(r=r,h=z1-z0); }
 module cone(r0,r1,z0,z1){ translate([0,0,z0]) cylinder(r1=r0,r2=r1,h=z1-z0); }
 // seen from above: g = key_gap gives the groove, a half circle cut into the bore wall; g = 0 gives the rib that follows it
-module key2d(g) translate([tube_r+play,0]) circle(key_a-key_gap+g);
+module key2d(g) translate([tube_r+relief,0]) circle(key_a-key_gap+g);
 module keys2d(g) for (a=key_at) rotate(a) key2d(g);
 module bore2d(rp,g) offset(-.005) offset(.005) { circle(rp); keys2d(g); }       // bore with its grooves (the invisible rounding keeps the mesh clean)
 module post2d(rp,g) offset(-key_m) offset(key_m) { circle(rp); keys2d(g); }     // stem with its ribs, roots rounded
+module neck() difference() { cyl(hub_r+relief, 0, 20);   // top opening; both ends of each nub slope back so nothing catches
+  for (i=[0:nubs-1]) rotate(i*360/nubs) translate([hub_r+play+nub_r,0]) hull() { cylinder_z(nub_r, z_roof+.18, top-.18); cylinder_z(nub_r-.13, z_roof-.01, top+.01); } }
+module cylinder_z(r,z0,z1) translate([0,0,z0]) cylinder(r=r,h=z1-z0,$fn=64);
 eps = 0.003;         // keeps joined sections from sharing a surface
 module slab(z0,z1) translate([0,0,z0]) linear_extrude(z1-z0) children();
 
 module housing() difference() {
   union() { rbox(body, z_base, 1); hull(){ rbox(flange, 0, 1.6, 1); rbox(14, 0, top, 1); }
             for (s=[-1,1], y=[-3.1,3.1]) translate([s*(body/2-.2),y,0]) hull(){ cbox(.3,1,-2.2,-1.25); translate([s*.17,0,0]) cbox(.3,1,-1.6,-1.3); } } // nubs hold a 1.2 mm plate
-  // the bore: straight up from the flat underside (edge softened), a smooth taper, then a little room up to a flat ceiling
-  cone(tube_r+play+.15, tube_r+play-.02, z_base-.001, z_base+.17);
-  slab(z_base-1, -2.2) bore2d(tube_r+play, key_gap);
-  cone(tube_r+play+.01, tube_r+relief-.01, -2.23, -1.7);  slab(-2.23, -1.7) keys2d(key_gap+eps);   // starts a hair wider than the close fit, so no ridge is left
-  slab(-1.71, key_tap) bore2d(tube_r+relief, key_gap);
-  cyl(tube_r+relief+eps, key_tap-.01, key_tap+.51);
-  for (a=key_at) rotate(a) hull() { slab(key_tap-.01, key_tap) key2d(key_gap+eps); slab(key_tap+.5, key_tap+.51) key2d(key_clear-eps); }   // groove taper
-  slab(key_tap+.5, z_roof) bore2d(tube_r+relief, key_clear);
+  // the bore: one plain round hole from the underside (edge softened) up to a flat ceiling; only its grooves fit closely
+  cone(tube_r+relief+.15, tube_r+relief-.02, z_base-.001, z_base+.17);
+  slab(z_base-1, key_tap) bore2d(tube_r+relief, key_gap);
+  cone(tube_r+relief+eps, ring_out, key_tap-.01, key_tap+.4);  cyl(ring_out, key_tap+.39, z_roof);   // above the grooves the bore is plain and round, slightly wider for the O-ring
+  for (a=key_at) rotate(a) hull() { slab(key_tap-.01, key_tap) key2d(key_gap+eps); slab(key_tap+.5, key_tap+.51) key2d(key_clear-eps); }   // groove taper; the groove ends here, 0.5 mm above the ribs at rest
   for (a=key_at) rotate(a) hull() { slab(z_base-.02, z_base) key2d(key_gap+.2); slab(z_base+.29, z_base+.3) key2d(key_gap-eps); }           // small flare, guides the ribs in from below
-  // plain round top opening, both edges broken so nothing catches
-  cyl(hub_r+play, 0, 20);  cone(hub_r+play, hub_r+play+.2, top-.2, top+.001);  cone(hub_r+play+.15, hub_r+play, z_roof-.001, z_roof+.15);
+  // top opening: the nubs touch the neck, the wall between them does not
+  neck();
   for (s=[-1,1]) { translate([0,s*(6.2+2),0]) cbox(4.2, 4, z_base-1, -.1);         // base's two snap tongues
-                   translate([0,s*6.2,0]) cbox(3.4, .6, -1.6, -.45); }
+                   translate([0,s*6.25,0]) cbox(3.4, .5, -1.6, -.45); }
 }
 module tongues(z0) for (s=[-1,1]) { translate([0,s*6.585,0]) cbox(4, .69, z0, -.3);
   translate([0,s*6.27,0]) hull() { cbox(3.2, .08, -1.52, -.42); translate([0,-s*.17,0]) cbox(3.2, .1, -1.45, -1.1); } }
@@ -68,7 +72,7 @@ module pin(a) rotate(a) translate([pin_r,0,0]) children();
 module base() difference() {
   union() {
     difference() { union() { rbox(body, z_end, z_base); tongues(z_base-.5); }
-                   cyl(ring_r, z_floor, 0); }                              // one round pocket for the bottom O-ring, flush with the key slots' outer walls
+                   cyl(ring_r, z_floor, z_base+.01); }                              // one round pocket for the bottom O-ring
     cyl(boss_r, z_end, z_boss);
   }
   cyl(mag_d/2+fit, z_low-mag_h, 0);                                        // magnet drops in from above; the sensor hangs in the same hole
@@ -82,9 +86,9 @@ module key_end(z0,z1,z2) hull() { slab(min(z1,z2), max(z1,z2)) key2d(-shave-eps)
                                  slab(min(z0,z1), max(z0,z1)) key2d(-shave-.15); }
 module stem(choc=false) difference() {
   union() {
-    cyl(hub_r-shave, z_step-.1, stem_top-.2);  cone(hub_r-shave, hub_r-shave-.2, stem_top-.201, stem_top);
-    slab(z_tube+.25, key_hi-.15) post2d(tube_r-shave, -shave);  cyl(tube_r-shave-eps, key_hi-.16, z_step-.15);                   // tube with its three ribs
-    cone(tube_r-shave-.25, tube_r-shave-eps, z_tube, z_tube+.26);  cone(tube_r-shave-eps, tube_r-shave-.15, z_step-.16, z_step);
+    cyl(hub_r-shave, z_stop-.1, stem_top-.2);  cone(hub_r-shave, hub_r-shave-.2, stem_top-.201, stem_top);
+    slab(z_tube+.25, key_hi-.15) post2d(tube_r-shave, -shave);  cyl(tube_r-shave-eps, key_hi-.16, z_stop-.15);                   // tube with its three ribs
+    cone(tube_r-shave-.25, tube_r-shave-eps, z_tube, z_tube+.26);  cone(tube_r-shave-eps, tube_r-shave-.15, z_stop-.16, z_stop);
     for (a=key_at) rotate(a) { key_end(key_lo, key_lo+.15, key_lo+.26);  key_end(key_hi, key_hi-.15, key_hi-.16); }
   }
   cyl(tube_in, z_tube-1, z_in-.4);  cone(tube_in, tube_in-.35, z_in-.401, z_in);           // hollow tube over the boss

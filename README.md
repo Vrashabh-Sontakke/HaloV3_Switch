@@ -1,6 +1,6 @@
 # Halo V3 Switch
 
-A silent, magnetically levitated switch in which **the top housing is one hollow post that guides a round stem**. Two identical disc magnets push apart on the centre line, with a Hall sensor on a small round board between them. O-rings cushion both ends of the travel. **Simulated only: nothing has been printed or measured yet.**
+A silent, magnetically levitated switch in which **the top housing is one hollow post, and the stem slides in it on three small ribs and six nubs**. Two identical disc magnets push apart on the centre line, with a Hall sensor on a small round board between them. O-rings cushion both ends of the travel. **Simulated only: nothing has been printed or measured yet.**
 
 ![Section](docs/section.png)
 ![Parts](docs/parts.png)
@@ -15,29 +15,31 @@ A silent, magnetically levitated switch in which **the top housing is one hollow
 | Height | 3.1 mm above the plate, 7.3 mm below it |
 | Plate | 14 mm cutout, 1.2 mm thick, **not steel** (steel bends the field) |
 | Keycaps | MX-stem low-profile caps (`stem_mx`) or Choc V1 caps (`stem_choc`) |
-| Worst stem tilt | 1.0 degree at the top, 0.7 at the bottom |
+| Worst stem tilt | 1.1 degrees at the top, 0.75 at the bottom |
 | Parts per switch | 3 printed, 2 magnets, 2 O-rings, 1 board, 3 wire pins; no screws |
 
 ## The guide
 
-- **Housing = hollow post.** The stem touches it at the top opening and in the lower part of the bore, with a 0.05 mm gap. Both surfaces are in the same printed part, so they stay in line with each other.
+- **Only small peaks touch.** Six half-round nubs around the housing's top opening guide the stem's neck, and three ribs guide its lower end. Both have a 0.05 mm gap. Every round wall keeps 0.2 mm clear and is designed never to touch.
+- **Housing = hollow post.** The nubs and the rib grooves are in the same printed part, so they stay in line with each other. The nubs are on the housing because the O-ring has to slide over the neck.
 - **Stem = tube.** Its lower half slides down over a boss in the base, with a 0.2 mm gap. The boss is designed never to touch it.
-- **Three half-round ribs** on the stem run in matching grooves in the housing and stop it turning. Each groove is a true half circle, 0.9 mm wide and 0.45 mm deep; the ribs follow it with an even gap. They are spaced slightly unevenly, so the stem fits only one way round. Keep the rib gap 0.01 mm larger than the post's gap (now 0.06 and 0.05 mm): any tighter and the ribs rub before the round post does. The ribs are 1.5 mm long, at the lower end of the stem. With the key up they already sit fully inside the close-fitting grooves, so they never meet the taper above and never touch the upper housing. A small flare at the bottom of each groove guides the ribs in during assembly.
-- **Friction.** Pressing 4 mm off centre adds roughly 19 to 28% to the force at a friction coefficient of 0.2, and half that with dry PTFE lubricant at 0.1.
+- **Three half-round ribs** on the stem run in matching grooves in the housing. They keep the lower end centred and stop the stem turning. Each groove is a true half circle, 0.9 mm wide and 0.45 mm deep; the ribs follow it with an even gap. They are spaced slightly unevenly, so the stem fits only one way round. The ribs are 1.5 mm long, at the lower end of the stem. With the key up they already sit fully inside the close-fitting grooves, and the grooves widen and end 0.5 mm above them, so the tops of the ribs touch nothing. Above that the bore is plain and round, and 0.2 mm clear of the top O-ring. A small flare at the bottom of each groove guides the ribs in during assembly.
+- **Friction.** Pressing 4 mm off centre adds roughly 19 to 31% to the force at a friction coefficient of 0.2, and half that with dry PTFE lubricant at 0.1.
 - **Fit** matters more for wobble than any rib dimension. Print one housing with all four stems and use the tightest one that falls through under its own weight. The same sizes exist for `stem_choc`.
 
-| Stem | Post gap / rib gap per side | Worst tilt at the top | Twist either way |
+| Stem | Gap per side at nubs and ribs | Worst tilt at the top | Twist either way |
 |---|---|---|---|
-| `stem_mx_tight_0.02` | 0.03 / 0.04 mm | 0.6 degrees | 0.5 degrees |
-| `stem_mx` | 0.05 / 0.06 mm | 0.9 degrees | 0.7 degrees |
-| `stem_mx_shave_0.02` | 0.07 / 0.08 mm | more | more |
-| `stem_mx_shave_0.04` | 0.09 / 0.10 mm | more | more |
+| `stem_mx_tight_0.02` | 0.03 mm | 0.7 degrees | 0.4 degrees |
+| `stem_mx` | 0.05 mm | 1.1 degrees | 0.6 degrees |
+| `stem_mx_shave_0.02` | 0.07 mm | more | more |
+| `stem_mx_shave_0.04` | 0.09 mm | more | more |
 
 ## O-rings
 
-Both are the same size. The housing has **no O-ring groove or cutout**: its ceiling is flat and its top opening is a plain round hole.
+Both are the same size. The housing has **no O-ring groove or cutout**: its ceiling is flat and the nubs in its top opening slope back at both ends, so nothing catches.
 
 - **Top:** around the stem, on its step. It meets the flat ceiling.
+- **Without the top O-ring:** print the stem from `stl/no_top_oring/` instead. A solid collar takes the ring's place, so travel, force and sensor readings stay the same, but the key clicks when it springs back up. Do not simply leave the ring out of a normal stem: it would rise 0.5 mm further and stop on its three small ribs.
 - **Bottom:** on the floor of the base, around the boss. The end of the stem tube lands on it, so the sensor board never takes the impact.
 
 If you cannot find the size, punch washers from 1 mm silicone sheet: 11 mm outside with a 9 mm hole. The thickness must be 1 mm, because it sets the travel.
@@ -68,7 +70,7 @@ Only the 3.4 mm version has been through the fit check.
 
 ## Build one
 
-1. Print `housing`, `base` and the four stem sizes in tough resin at 0.05 mm layers. Lightly sand the stem and add dry PTFE lubricant.
+1. Print `housing`, `base` and the four stem sizes in tough resin at 0.05 mm layers. Lightly sand the ribs and the neck, clear any resin from between the nubs, and add dry PTFE lubricant.
 2. Glue a magnet up into the stem with a tiny drop. Stretch an O-ring over the top of the stem, down to the step.
 3. Push the stem up into the housing from below, turning it until the three ribs find their grooves. The O-ring squeezes slightly on the way in.
 4. Solder the sensor and capacitor to the underside of the board. Solder three 0.5 mm wires into the holes, trimmed almost flush on top (0.2 mm at most, or a hard press could touch them) and pointing down. Component leg offcuts work.

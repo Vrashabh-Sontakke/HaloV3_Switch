@@ -1,6 +1,6 @@
 # Halo V3 Switch
 
-A silent, magnetically levitated switch in which **the top housing is one hollow post, and the stem slides in it on three small ribs and six nubs**. Two identical disc magnets push apart on the centre line. A Hall sensor sits between them, facing up, on a small round board just above the bottom magnet. O-rings cushion both ends of the travel. **Simulated only: nothing has been printed or measured yet.**
+A silent, magnetically levitated low-profile switch in which two identical disc magnets push apart on the centre axis. A Hall sensor sits between them, facing up, on a small round board just above the bottom magnet. O-rings cushion both ends of the travel. **Simulated only: nothing has been printed or measured yet.**
 
 ![The switch being pressed](docs/press.gif)
 ![Section](docs/section.png)

@@ -112,3 +112,13 @@ You can also solder wires straight to the pins, or solder the switch into a cust
 ## Files
 
 `cad/` source, `stl/` parts to print (`stl/no_orings/`: stems for use without O-rings), `pcb/gerbers/` board files (0.6 mm thick), `sim/` force, field and fit checks and the animations (`sim/video/`: the 3D render), `firmware/` key logic and test. `build.sh` re-exports the STLs. `old_side_sensor/` is the earlier version with a side sensor and a screw-adjustable bottom magnet.
+
+## Licence
+
+Copyright 2026 Vrashabh-Sontakke. Everything in this repository is licensed under the [CERN Open Hardware Licence Version 2 - Strongly Reciprocal](LICENSE) (CERN-OHL-S-2.0). In short: you may build, change, share and sell it, but if you share a changed version, or products made from it, you must make your design files available under the same licence. The licence text is what counts, and it comes with no warranty.
+
+Source location: https://github.com/Vrashabh-Sontakke/HaloV3_Switch
+
+## Credits
+
+Inspired by [MagLev Switch MX](https://github.com/famichu/MagLev_Switch_MX) by famichu. Halo V3 is a separate design and contains none of its files.

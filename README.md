@@ -2,6 +2,7 @@
 
 A silent, magnetically levitated switch in which **the top housing is one hollow post, and the stem slides in it on three small ribs and six nubs**. Two identical disc magnets push apart on the centre line. A Hall sensor sits between them, facing up, on a small round board just above the bottom magnet. O-rings cushion both ends of the travel. **Simulated only: nothing has been printed or measured yet.**
 
+![The switch being pressed](docs/press.gif)
 ![Section](docs/section.png)
 ![Parts](docs/parts.png)
 
@@ -94,4 +95,4 @@ The pins come out underneath, marked `+` (3.3 V) and `-` (ground) on the base; t
 
 ## Files
 
-`cad/` source, `stl/` parts to print, `pcb/gerbers/` board files (0.6 mm thick), `sim/` force, field and fit checks, `firmware/` key logic and test. `build.sh` re-exports the STLs. `old_side_sensor/` is the earlier version with a side sensor and a screw-adjustable bottom magnet.
+`cad/` source, `stl/` parts to print, `pcb/gerbers/` board files (0.6 mm thick), `sim/` force, field and fit checks and the animation, `firmware/` key logic and test. `build.sh` re-exports the STLs. `old_side_sensor/` is the earlier version with a side sensor and a screw-adjustable bottom magnet.
